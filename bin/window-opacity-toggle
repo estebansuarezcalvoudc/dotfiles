@@ -1,5 +1,5 @@
 #!/bin/bash
-# Toggle the focused window's opacity between 100% and 80%. No blur involved.
+# Toggle the focused window's opacity. No blur involved.
 #
 # Uses Hyprland window props (hl.window.set_prop) so the change applies
 # immediately to the focused window, independently per window. State is kept
@@ -26,8 +26,8 @@ if [ -f "$STATE" ]; then
   rm -f "$STATE"
 else
   set_prop opaque false
-  set_prop opacity 0.8
-  set_prop opacity_inactive 0.8
+  set_prop opacity 0.82
+  set_prop opacity_inactive 0.96
   mkdir -p "$STATE_DIR"
   : > "$STATE"
 fi

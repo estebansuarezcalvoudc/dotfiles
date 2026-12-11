@@ -28,6 +28,6 @@ require("default.hypr.toggles")
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
 
--- Alacritty: fully opaque by default. Toggle to 80% with SUPER+BACKSPACE
--- (see bindings.lua -> window-opacity-toggle).
-o.window("Alacritty", { tag = "-default-opacity", opacity = "1 1" })
+-- No transparency by default: every window opens fully opaque.
+-- The per-window toggle (SUPER+BACKSPACE -> window-opacity-toggle) still works.
+o.window(".*", { opacity = "1 1" })
