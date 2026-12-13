@@ -27,7 +27,7 @@ if remote then
   local function paste_from_laptop()
     local res = vim.system({
       "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", CLIPBOARD_HOST,
-      "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wl-paste -t text/plain",
+      "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wl-paste -n -t text/plain",
     }, { text = true }):wait(5000)
     if res.code ~= 0 or res.stdout == nil then
       return paste_from_register()
