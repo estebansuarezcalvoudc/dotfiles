@@ -27,13 +27,16 @@ if remote then
   local function paste_from_laptop()
     local res = vim.system({
       "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", CLIPBOARD_HOST,
-      "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wl-paste -n -t text/plain",
+      "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wl-paste -t text/plain",
     }, { text = true }):wait(5000)
     if res.code ~= 0 or res.stdout == nil then
       return paste_from_register()
     end
-    -- wl-paste -n strips the trailing newline, so a trailing newline is not kept.
-    return { vim.split(res.stdout, "\n", { plain = true }), "v" }
+    -- A trailing newline in the clipboard means the copy was linewise.
+    local text = res.stdout
+    local linewise = text:sub(-1) == "\n"
+    if linewise then text = text:sub(1, -2) end
+    return { vim.split(text, "\n", { plain = true }), linewise and "V" or "v" }
   end
 
   vim.g.clipboard = {
