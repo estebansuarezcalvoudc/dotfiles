@@ -99,6 +99,8 @@ create_symlinks() {
     # Zsh
     backup_and_remove ~/.zshrc
     ln -s "$DOTFILES_DIR/zsh/.zshrc" ~/.zshrc
+    backup_and_remove ~/.zshenv
+    ln -s "$DOTFILES_DIR/zsh/.zshenv" ~/.zshenv
 
     # Oh My Zsh custom theme
     if [ -d "$HOME/.oh-my-zsh" ]; then

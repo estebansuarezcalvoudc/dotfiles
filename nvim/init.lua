@@ -3,6 +3,29 @@ require("config.lazy")
 -- Sync clipboard with system
 vim.opt.clipboard = "unnamedplus"
 
+-- Mouse drags are handled by the terminal (native selection, like zsh)
+vim.o.mouse = ""
+
+-- Copy via OSC 52 (through the terminal) when on a remote machine.
+-- Remote panes may lack SSH_* variables, so also honour PI_CLIPBOARD_OSC52=1.
+local remote = os.getenv("SSH_CONNECTION") ~= nil or os.getenv("SSH_TTY") ~= nil
+  or os.getenv("PI_CLIPBOARD_OSC52") == "1"
+if remote then
+  -- Copy goes through the terminal (OSC 52). Paste does not query the terminal,
+  -- because herdr does not relay OSC 52 read responses, which made "p" hang.
+  -- Paste uses nvim's own unnamed register (the last yank) instead.
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function paste_from_register()
+    return { vim.fn.getreg('"', 1, true), vim.fn.getregtype('"') }
+  end
+  vim.g.clipboard = {
+    name = "OSC 52 (copy only)",
+    copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+    paste = { ["+"] = paste_from_register, ["*"] = paste_from_register },
+    cache_enabled = 0,
+  }
+end
+
 -- Mantener signcolumn siempre invisible (evita el desplazamiento)
 vim.opt.signcolumn = "no"  -- Opciones: "yes", "no", "auto", "yes:1", "yes:2"
 
