@@ -11,17 +11,35 @@ vim.o.mouse = ""
 local remote = os.getenv("SSH_CONNECTION") ~= nil or os.getenv("SSH_TTY") ~= nil
   or os.getenv("PI_CLIPBOARD_OSC52") == "1"
 if remote then
-  -- Copy goes through the terminal (OSC 52). Paste does not query the terminal,
-  -- because herdr does not relay OSC 52 read responses, which made "p" hang.
-  -- Paste uses nvim's own unnamed register (the last yank) instead.
+  -- Copy goes through the terminal (OSC 52): herdr relays writes, so copies reach
+  -- the laptop clipboard.
+  -- Paste cannot query the terminal (herdr does not relay OSC 52 reads, which made
+  -- "p" hang), so it reads the laptop clipboard over SSH instead, as a remote
+  -- wl-paste. This runs on the laptop, reached from the desktop as CLIPBOARD_HOST.
+  -- If that fails (laptop asleep, no network), it falls back to nvim's own register.
+  local CLIPBOARD_HOST = "g14"
   local osc52 = require("vim.ui.clipboard.osc52")
+
   local function paste_from_register()
     return { vim.fn.getreg('"', 1, true), vim.fn.getregtype('"') }
   end
+
+  local function paste_from_laptop()
+    local res = vim.system({
+      "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", CLIPBOARD_HOST,
+      "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wl-paste -n -t text/plain",
+    }, { text = true }):wait(5000)
+    if res.code ~= 0 or res.stdout == nil then
+      return paste_from_register()
+    end
+    -- wl-paste -n strips the trailing newline, so a trailing newline is not kept.
+    return { vim.split(res.stdout, "\n", { plain = true }), "v" }
+  end
+
   vim.g.clipboard = {
-    name = "OSC 52 (copy only)",
+    name = "OSC 52 copy, SSH paste",
     copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
-    paste = { ["+"] = paste_from_register, ["*"] = paste_from_register },
+    paste = { ["+"] = paste_from_laptop, ["*"] = paste_from_laptop },
     cache_enabled = 0,
   }
 end
