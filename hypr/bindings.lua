@@ -40,3 +40,9 @@ if o.dictation_installed and o.dictation_installed() then
   o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
+
+-- Super + L and the display key toggle tiling <-> floating only (no scrolling).
+-- The bar's workspace click uses the same script (esteban.workspaces plugin).
+o.rebind("SUPER + L", "Toggle tiling/floating", "omarchy-workspace-layout-tile-float")
+o.rebind("SUPER + ALT + L", "Toggle tiling/floating", "omarchy-workspace-layout-tile-float")
+o.rebind("XF86Display", "Toggle tiling/floating", "omarchy-workspace-layout-tile-float")

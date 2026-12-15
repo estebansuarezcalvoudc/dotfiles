@@ -1,0 +1,8 @@
+#!/bin/bash
+# Toggle the focused workspace between tiling (dwindle) and floating only.
+# Scrolling is left out of the cycle on purpose.
+case $(omarchy-hyprland-workspace-layout-current) in
+  floating) target=dwindle ;;
+  *) target=floating ;;
+esac
+exec omarchy-hyprland-workspace-layout-toggle "$target"

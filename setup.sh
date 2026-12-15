@@ -96,6 +96,15 @@ create_symlinks() {
     backup_and_remove ~/.local/bin/window-opacity-toggle
     ln -s "$DOTFILES_DIR/bin/window-opacity-toggle" ~/.local/bin/window-opacity-toggle
 
+    # Tiling <-> floating toggle (Super+L and the bar's workspace click)
+    backup_and_remove ~/.local/bin/omarchy-workspace-layout-tile-float
+    ln -s "$DOTFILES_DIR/bin/omarchy-workspace-layout-tile-float" ~/.local/bin/omarchy-workspace-layout-tile-float
+
+    # Bar workspace widget clone (cycles tiling <-> floating only)
+    mkdir -p ~/.config/omarchy/plugins
+    backup_and_remove ~/.config/omarchy/plugins/esteban.workspaces
+    ln -s "$DOTFILES_DIR/omarchy/plugins/esteban.workspaces" ~/.config/omarchy/plugins/esteban.workspaces
+
     # Zsh
     backup_and_remove ~/.zshrc
     ln -s "$DOTFILES_DIR/zsh/.zshrc" ~/.zshrc
@@ -115,6 +124,18 @@ create_symlinks() {
     # Refresh font cache
     print_info "Refreshing font cache..."
     fc-cache -f >/dev/null
+}
+
+# Point the bar at the cloned workspace widget (shell.json is Omarchy-managed,
+# so only this one id is changed)
+use_workspace_widget_clone() {
+    local shell_json="$HOME/.config/omarchy/shell.json"
+    if [ -f "$shell_json" ]; then
+        sed -i 's/"id": "omarchy.workspaces"/"id": "esteban.workspaces"/' "$shell_json"
+        print_info "Bar workspace widget set to esteban.workspaces"
+    else
+        print_warn "$shell_json not found; set the bar workspace widget id to esteban.workspaces manually"
+    fi
 }
 
 # Set Omarchy + system defaults
@@ -148,6 +169,7 @@ main() {
     install_packages
     install_oh_my_zsh
     create_symlinks
+    use_workspace_widget_clone
     set_defaults
 
     print_info "Dotfiles installation complete!"
