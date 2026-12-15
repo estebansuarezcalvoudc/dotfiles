@@ -2,6 +2,29 @@
 -- y ofrece preview en navegador (:FkPreview) con imágenes, LaTeX y diagramas.
 -- Las imágenes dentro de Neovim requieren Kitty Graphics Protocol (kitty/ghostty).
 
+-- Herdr (multiplexer) quita KITTY_WINDOW_ID del entorno de los paneles y pone
+-- TERM_PROGRAM=herdr, pero reenvía la Kitty Graphics Protocol al kitty exterior.
+-- Detectar las variables KITTY_* heredadas para que el plugin renderice imágenes.
+local function patch_kitty_detection()
+  local kitty = require("fk_markdown.latex.kitty")
+  if kitty._fk_herdr_patched then
+    return
+  end
+  kitty._fk_herdr_patched = true
+  local original = kitty.is_supported
+  function kitty.is_supported()
+    if original() then
+      return true
+    end
+    if (vim.env.KITTY_PID and vim.env.KITTY_PID ~= "")
+      or (vim.env.KITTY_LISTEN_ON and vim.env.KITTY_LISTEN_ON ~= "")
+      or (vim.env.KITTY_PUBLIC_KEY and vim.env.KITTY_PUBLIC_KEY ~= "") then
+      return true
+    end
+    return false
+  end
+end
+
 -- Factor de supermuestreo para renderizar LaTeX a mayor resolución.
 local LATEX_SCALE = 4
 
@@ -392,6 +415,95 @@ local function install_latex_image_handler()
   handlers.builtin.latex = custom
 end
 
+-- Permite activar/desactivar las imágenes (Markdown, LaTeX y PlantUML) sin
+-- salir del renderizado de texto.
+local function install_image_toggle()
+  local st = require("fk_markdown.state")
+  local kitty = require("fk_markdown.latex.kitty")
+
+  local function set_flags(cfg, enabled)
+    if cfg.image then
+      cfg.image.enabled = enabled
+    end
+    if cfg.latex then
+      cfg.latex.enabled = enabled
+    end
+    if cfg.plant_uml then
+      cfg.plant_uml.enabled = enabled
+    end
+  end
+
+  local function clear_states()
+    pcall(function()
+      require("fk_markdown.latex.state").clear_all()
+    end)
+    pcall(function()
+      require("fk_markdown.plantuml.state").clear_all()
+    end)
+    local is = require("fk_markdown.image.state")
+    for _, timer in pairs(is.timers or {}) do
+      pcall(function()
+        timer:stop()
+        timer:close()
+      end)
+    end
+    for _, img in pairs(is.active or {}) do
+      pcall(kitty.delete_image, img.id)
+    end
+    is.timers = {}
+    is.pending = {}
+    is.errors = {}
+    is.active = {}
+  end
+
+  local function refresh()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == "markdown" then
+        for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+          pcall(require("fk_markdown.core.ui").update, buf, win, "UserCommand", true)
+        end
+      end
+    end
+  end
+
+  local function toggle(enable)
+    if not st.config then
+      return
+    end
+    if enable == nil then
+      enable = not st.config.image.enabled
+    end
+    set_flags(st.config, enable)
+    for _, bcfg in pairs(st.cache or {}) do
+      set_flags(bcfg, enable)
+    end
+    clear_states()
+    refresh()
+    vim.notify("fk_markdown: images " .. (enable and "enabled" or "disabled"), vim.log.levels.INFO)
+  end
+
+  vim.api.nvim_create_user_command("FkImagesToggle", function(opts)
+    local arg = opts.args ~= "" and opts.args or nil
+    if arg == "on" then
+      toggle(true)
+    elseif arg == "off" then
+      toggle(false)
+    else
+      toggle()
+    end
+  end, {
+    nargs = "?",
+    complete = function()
+      return { "on", "off" }
+    end,
+    desc = "Toggle Markdown images, LaTeX and PlantUML rendering",
+  })
+
+  vim.keymap.set("n", "<leader>mi", function()
+    toggle()
+  end, { desc = "Toggle Markdown images/LaTeX/diagrams" })
+end
+
 -- Ajusta los colores de diagramas al tema claro/oscuro activo y refresca los
 -- buffers abiertos cuando cambia el tema.
 local function apply_theme_mode()
@@ -506,8 +618,10 @@ return {
   },
   config = function(_, opts)
     require("fk_markdown").setup(opts)
+    patch_kitty_detection()
     patch_latex_backend()
     install_latex_image_handler()
+    install_image_toggle()
     apply_theme_mode()
 
     local group = vim.api.nvim_create_augroup("FkMarkdownThemeColors", { clear = true })
