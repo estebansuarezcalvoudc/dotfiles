@@ -106,10 +106,25 @@ function M.apply_custom_highlights(c)
   vim.api.nvim_set_hl(0, "NotifyTRACEBody", { fg = fg, bg = bg })
 end
 
+-- Determina si un color de fondo es claro a partir de su luminancia.
+function M.is_light_color(hex)
+  if type(hex) ~= "string" then
+    return false
+  end
+  local r = tonumber(hex:sub(2, 3), 16) or 0
+  local g = tonumber(hex:sub(4, 5), 16) or 0
+  local b = tonumber(hex:sub(6, 7), 16) or 0
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 128
+end
+
 -- Aplica el tema: configura aether con la paleta exacta del tema Omarchy.
 function M.apply_theme()
   local c = M.parse_colors()
   local palette = M.build_aether_palette(c)
+
+  -- Neovim no infiere 'background' del colorscheme; lo fijamos según el tema
+  -- para que plugins (LaTeX, PlantUML, etc.) elijan colores legibles.
+  vim.o.background = M.is_light_color(c.background) and "light" or "dark"
 
   require("aether").setup({ colors = palette })
   vim.cmd.colorscheme("aether")

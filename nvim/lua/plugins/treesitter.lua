@@ -24,6 +24,7 @@ return {
       "html",
       "markdown",
       "markdown_inline",
+      "latex",
     })
 
     -- Habilitar highlight + indent por filetype (equivalente a los viejos

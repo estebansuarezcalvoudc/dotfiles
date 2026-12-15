@@ -42,7 +42,8 @@ install_packages() {
         lazygit \
         wl-clipboard \
         tree \
-        alacritty
+        alacritty \
+        kitty
 }
 
 # Install Oh My Zsh (unattended; keeps our .zshrc symlink intact afterwards)
@@ -77,6 +78,12 @@ create_symlinks() {
     mkdir -p ~/.config/alacritty
     backup_and_remove ~/.config/alacritty/alacritty.toml
     ln -s "$DOTFILES_DIR/alacritty/alacritty.toml" ~/.config/alacritty/alacritty.toml
+
+    # Kitty (link only the file: Omarchy fills the rest and the theme include
+    # updates colors automatically)
+    mkdir -p ~/.config/kitty
+    backup_and_remove ~/.config/kitty/kitty.conf
+    ln -s "$DOTFILES_DIR/kitty/kitty.conf" ~/.config/kitty/kitty.conf
 
     # Herdr (link only config.toml; the rest of ~/.config/herdr is runtime state)
     mkdir -p ~/.config/herdr
@@ -141,7 +148,7 @@ use_workspace_widget_clone() {
 # Set Omarchy + system defaults
 set_defaults() {
     print_info "Setting default applications..."
-    omarchy default terminal alacritty
+    omarchy default terminal kitty
     omarchy default editor nvim
 
     # Zen browser (AUR) + make it the default
